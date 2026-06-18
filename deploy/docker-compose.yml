@@ -1,0 +1,39 @@
+# narrative_engine 배포 — 앱(uvicorn) + Caddy(자동 HTTPS) + 영구 볼륨
+# 실행: NE_DOMAIN=play.example.com docker compose -f deploy/docker-compose.yml up -d --build
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    environment:
+      - NE_SAVE_ROOT=/data           # 세이브 + auth.db 가 사는 영구 볼륨
+      - NE_HOST=0.0.0.0
+      - NE_REQUIRE_HTTPS=1           # /config·/auth 평문 차단, 쿠키 Secure (Caddy가 X-Forwarded-Proto=https)
+      - NE_SESSION_TTL=1800          # 무활동 세션 메모리 축출(초)
+    env_file:
+      - .env                         # NE_DOMAIN + SMTP 설정 — .env.example 복사해서 채운다
+    volumes:
+      - ne_data:/data
+    expose:
+      - "8000"                       # 외부 비공개 — Caddy만 접근
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    environment:
+      - "NE_DOMAIN=${NE_DOMAIN:?set NE_DOMAIN in deploy/.env}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data             # 발급된 인증서 영속
+      - caddy_config:/config
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  ne_data:
+  caddy_data:
+  caddy_config:

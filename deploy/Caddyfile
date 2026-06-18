@@ -1,0 +1,11 @@
+# Caddy 리버스 프록시 — 자동 HTTPS(Let's Encrypt) + SSE 버퍼링 해제
+# NE_DOMAIN 환경변수에 실제 도메인을 넣는다 (예: play.example.com).
+{$NE_DOMAIN} {
+	encode zstd gzip
+
+	reverse_proxy app:8000 {
+		# flush_interval -1 : 응답을 버퍼링하지 않고 즉시 흘린다 → /turn/stream(SSE) 산문이
+		# 뭉치지 않고 실시간으로 도착. (서버도 X-Accel-Buffering: no 를 함께 보냄)
+		flush_interval -1
+	}
+}

@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(py tests\\\\test_wp1_consent_gate.py)",
+      "PowerShell($env:PYTHONUTF8 = \"1\"; py tests\\\\test_wp1_consent_gate.py)",
+      "Bash(export PYTHONUTF8=1 PYTHONIOENCODING=utf-8)",
+      "Bash(printf 'c\\\\n연대기\\\\n문서\\\\n원고\\\\nquit\\\\n')",
+      "Bash(py cli.py packs/1953.toml --mock --save wp5smoke)",
+      "Bash(py --version)",
+      "PowerShell($inp = \"c`n연대기`n문서`n원고`nquit`n\"; [IO.File]::WriteAllText\\(\"$PWD\\\\_smoke_in.txt\", $inp, \\(New-Object System.Text.UTF8Encoding $false\\)\\); $env:PYTHONUTF8 = \"1\"; cmd /c \"py cli.py packs\\\\1953.toml --mock --save wp5smoke < _smoke_in.txt\" | Select-String -Pattern \"발견|이어하기|연대기|문서고|원고|제1장|영구 기억\" | Select-Object -First 15 -ExpandProperty Line; Remove-Item _smoke_in.txt)",
+      "PowerShell($env:PYTHONUTF8 = \"1\"; $fail = 0; foreach \\($t in @\\(\"test_wp1_consent_gate\", \"test_wp2_economy\", \"test_wp3_characters\", \"test_wp4_micro\", \"test_wp5_ops\", \"test_improvements\", \"test_politics\", \"test_klm\"\\)\\) { py \"tests\\\\$t.py\" | Select-String -Pattern \"전부 통과|실패\" | ForEach-Object { \"$t :: $\\($_.Line\\)\" }; if \\($LASTEXITCODE -ne 0\\) { $fail++ } }; \"총 실패 스위트: $fail\")",
+      "PowerShell(Remove-Item \"$PWD\\\\_chk.py\" -Confirm:$false)",
+      "PowerShell($env:PYTHONUTF8 = \"1\"; foreach \\($t in @\\(\"test_wp1_consent_gate\", \"test_wp2_economy\", \"test_wp3_characters\", \"test_wp4_micro\", \"test_wp5_ops\", \"test_improvements\", \"test_politics\", \"test_klm\", \"test_relations\", \"test_aid\", \"test_subtime\", \"test_duration\", \"test_autonomy\"\\)\\) { $out = py \"tests\\\\$t.py\" 2>&1 | Select-String -Pattern \"❌|Error|전부 통과|건 실패\" | Select-Object -First 6 -ExpandProperty Line; \"=== $t ===\"; $out })",
+      "Skill(claude-api)",
+      "Skill(claude-api:*)",
+      "PowerShell($env:PYTHONUTF8 = '1'; $env:ANTHROPIC_API_KEY = [Environment]::GetEnvironmentVariable\\('ANTHROPIC_API_KEY','User'\\); py _audit_cost.py)",
+      "Bash(PYTHONUTF8=1 python -c ' *)",
+      "Bash(cd \"C:/Users/choyu/Downloads/narrative_engine\" && ls tests/ && echo \"--- 기존 테스트는 GENESIS와 무관\\(경제·정치 폐기\\) → 백업에 보존, 디렉토리 비움 ---\" && rm -f tests/test_*.py && echo \"정리 완료\" && ls tests/)",
+      "Bash(PYTHONUTF8=1 py tests/test_genesis_engine.py)",
+      "Bash(PYTHONUTF8=1 py tests/test_memory.py)",
+      "Bash(PYTHONUTF8=1 py audit.py)"
+    ]
+  }
+}

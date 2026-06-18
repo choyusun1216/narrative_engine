@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>narrative_engine</title>
+<style>
+  :root{ --bg:#16181d; --panel:#1f232b; --panel2:#272c36; --line:#363c47;
+         --fg:#e6e8ec; --dim:#9aa3b2; --accent:#7aa2f7; --accent2:#9ece6a; --warn:#e0af68; }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; height:100%; background:var(--bg); color:var(--fg);
+    font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+    letter-spacing:normal; text-align:left; }
+  body{ display:flex; flex-direction:column; min-height:100%; }
+  h1,h2,h3{ font-weight:600; }
+  button{ font-family:inherit; background:var(--panel2); color:var(--fg); border:1px solid var(--line);
+    border-radius:7px; padding:7px 12px; cursor:pointer; font-size:14px; }
+  button:hover{ border-color:var(--accent); }
+  button.primary{ background:var(--accent); color:#0b0d12; border-color:var(--accent); font-weight:600; }
+  button.ghost{ background:transparent; }
+  button:disabled{ opacity:.45; cursor:default; }
+  textarea{ width:100%; background:var(--panel); color:var(--fg); border:1px solid var(--line);
+    border-radius:8px; padding:11px 12px; font-family:inherit; font-size:15px; line-height:1.6;
+    resize:vertical; letter-spacing:normal; text-align:left; word-break:keep-all; }
+  textarea:focus{ outline:none; border-color:var(--accent); }
+  input,select{ font-family:inherit; background:var(--panel); color:var(--fg); border:1px solid var(--line);
+    border-radius:7px; padding:8px 10px; font-size:14px; }
+  input:focus,select:focus{ outline:none; border-color:var(--accent); }
+  input[type=checkbox]{ width:auto; padding:0; accent-color:var(--accent); }
+  /* 양식 v6 — 단일 화면 */
+  .sect{ border-top:1px solid var(--line); padding:14px 0 4px; }
+  .sect:first-of-type{ border-top:none; }
+  .secthead{ display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+  .secthead b{ font-size:15px; }
+  .secthead .badge{ cursor:default; }
+  .rowcard{ background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:10px; margin-bottom:8px; }
+  .rowcard .row{ gap:6px; }
+  .rowcard input,.rowcard select{ padding:6px 8px; font-size:13.5px; }
+  .advtoggle{ cursor:pointer; font-size:12.5px; margin-top:7px; user-select:none; }
+  .adv{ margin-top:7px; display:flex; flex-direction:column; gap:6px; }
+  .adv .lbl{ width:62px; font-size:12.5px; color:var(--dim); }
+  .ctr{ font-size:12px; color:var(--dim); margin-top:4px; }
+  .ctr.over{ color:var(--warn); }
+  .wrap{ width:100%; max-width:1100px; margin:0 auto; padding:16px; flex:1; display:flex; flex-direction:column; }
+  .muted{ color:var(--dim); font-size:13px; }
+  .hint{ color:var(--dim); font-size:12.5px; margin:4px 0 8px; }
+  .row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .grow{ flex:1; }
+  /* 창세 */
+  #genesis .card{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; }
+  .progress{ display:flex; gap:6px; margin:8px 0 16px; flex-wrap:wrap; }
+  .pill{ flex:1; min-width:64px; text-align:center; font-size:12.5px; padding:6px 4px; border-radius:20px;
+    background:var(--panel2); color:var(--dim); border:1px solid var(--line); }
+  .pill.done{ background:#23341f; color:var(--accent2); border-color:#3a5230; }
+  .pill.active{ background:#1f2a44; color:var(--accent); border-color:#33508a; font-weight:600; }
+  .result{ background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:14px; margin-top:14px; }
+  .result h3{ margin:0 0 8px; font-size:14px; color:var(--accent); }
+  .result .item{ padding:5px 0; line-height:1.55; word-break:keep-all; }
+  .result .tone{ font-style:italic; color:var(--fg); line-height:1.7; }
+  .kv b{ color:var(--fg); } .kv{ color:var(--dim); }
+  /* 플레이 */
+  #play{ flex:1; display:flex; gap:16px; min-height:0; }
+  #chatcol{ flex:1; display:flex; flex-direction:column; min-width:0; }
+  #chat{ flex:1; overflow-y:auto; padding-right:4px; }
+  .usermsg{ display:flex; justify-content:flex-end; margin-bottom:6px; }
+  .ububble{ background:var(--accent); color:#0b0d12; border-radius:13px 13px 3px 13px; padding:8px 13px;
+    max-width:82%; white-space:pre-wrap; word-break:keep-all; line-height:1.55; font-size:14.5px; font-weight:500; }
+  .msg{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+  .msg .head{ display:flex; justify-content:space-between; gap:8px; align-items:baseline; margin-bottom:8px; }
+  .msg .chapter{ color:var(--accent); font-weight:600; font-size:14px; }
+  .msg .date{ color:var(--dim); font-size:12.5px; }
+  .msg .prose{ white-space:pre-wrap; line-height:1.75; font-size:15.5px; word-break:keep-all; }
+  .msg .meta{ color:var(--dim); font-size:12px; margin-top:8px; white-space:pre-wrap; }
+  .msg .acts{ display:flex; gap:6px; margin-top:10px; }
+  .msg .acts button{ padding:4px 9px; font-size:13px; }
+  #composer{ margin-top:10px; }
+  /* 상태 패널 */
+  #panel{ width:300px; flex-shrink:0; background:var(--panel); border:1px solid var(--line);
+    border-radius:12px; padding:14px; align-self:flex-end;       /* 입력창과 같은 높이대(하단)에 정렬 */
+    position:sticky; bottom:16px; max-height:calc(100vh - 32px); overflow:auto; }
+    /* 하단 기준 sticky — 짧으면 입력창 옆 하단에, 길면 max-height+내부 스크롤로 위 안 잘림(폴백) */
+  #panel h3{ margin:2px 0 8px; font-size:13px; color:var(--dim); text-transform:uppercase; letter-spacing:.04em; }
+  .trk{ margin-bottom:9px; }
+  .trk .nm{ display:flex; justify-content:space-between; font-size:14px; }
+  .bar{ height:6px; background:var(--panel2); border-radius:4px; margin-top:4px; overflow:hidden; }
+  .bar > i{ display:block; height:100%; background:var(--accent); }
+  .chr{ font-size:13.5px; padding:5px 0; border-top:1px solid var(--line); line-height:1.5; }
+  .chr.dim{ color:var(--dim); }
+  #paneltoggle{ display:none; }
+  /* 모바일 */
+  @media (max-width:760px){
+    #play{ flex-direction:column; }
+    #panel{ width:100%; order:-1; position:sticky; top:0; z-index:5; max-height:60vh; }  /* 상단 sticky + 접이식 ([4]) */
+    #paneltoggle{ display:inline-block; }
+    #panel.collapsed .body{ display:none; }
+  }
+  .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; }
+  .badge{ font-size:11.5px; color:var(--dim); border:1px solid var(--line); border-radius:6px; padding:2px 7px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <h1 style="font-size:18px;margin:0">📖 narrative_engine</h1>
+    <div class="row">
+      <span id="modebadge" class="badge"></span>
+      <span id="acctbadge" class="badge" style="display:none"></span>
+      <button class="ghost" id="acctBtn" onclick="authBtn()">로그인</button>
+      <button class="ghost" onclick="showSaves()">💾 세이브</button>
+      <button class="ghost" onclick="showSettings()">⚙ 키 설정</button>
+      <button class="ghost" onclick="newCampaign()">새 캠페인</button>
+    </div>
+  </div>
+
+  <!-- API 키 설정 (기기 로컬 저장 — 서버 미저장) -->
+  <!-- 로그인 / 회원가입 (아이디·비밀번호) -->
+  <div id="login" style="display:none">
+    <div class="card" style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:420px">
+      <h2 style="margin:0 0 4px;font-size:17px">👤 로그인 / 회원가입</h2>
+      <div class="hint">아이디·비밀번호로 가입하면 다른 기기에서도 같은 계정으로 세이브가 이어집니다.
+        로그인 없이도 이 기기에서 바로 플레이할 수 있어요.</div>
+      <div class="row" style="margin-top:10px">
+        <label class="muted" style="width:70px">아이디</label>
+        <input id="loginUser" placeholder="2~32자" autocomplete="username"
+          style="flex:1;min-width:160px;padding:9px 11px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:14px">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="muted" style="width:70px">비밀번호</label>
+        <input id="loginPw" type="password" placeholder="6자 이상" autocomplete="current-password"
+          style="flex:1;min-width:160px;padding:9px 11px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:14px">
+      </div>
+      <div id="loginNote" class="hint" style="margin-left:70px;min-height:16px"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" onclick="doLogin()">로그인</button>
+        <button onclick="doRegister()">회원가입</button>
+        <button class="ghost" onclick="document.getElementById('login').style.display='none'">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings" style="display:none">
+    <div class="card" style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px">
+      <h2 style="margin:0 0 4px;font-size:17px">🔑 API 키 설정</h2>
+      <div class="hint">키는 <b>이 기기(브라우저)에만</b> 저장됩니다. 서버·세이브에는 저장되지 않습니다.
+        각자 자기 키로 호출 비용을 부담합니다. (폰·PC는 각각 한 번씩 입력)</div>
+      <div class="row" style="margin-top:10px">
+        <label class="muted" style="width:90px">프로바이더</label>
+        <select id="mProvider" onchange="onProviderChange()" style="flex:1;min-width:160px;padding:8px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:7px"></select>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="muted" style="width:90px">API 키</label>
+        <input id="mKey" type="password" placeholder="" autocomplete="off"
+          style="flex:1;min-width:200px;padding:9px 11px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:14px">
+        <button onclick="toggleKeyVisible()" class="ghost">👁</button>
+        <button onclick="verifyKey()">검증</button>
+      </div>
+      <div id="verifyStatus" class="hint" style="margin-left:90px"></div>
+
+      <div class="row" style="margin-top:10px">
+        <label style="display:flex;gap:6px;align-items:center;cursor:pointer" class="muted">
+          <input type="checkbox" id="advanced" onchange="renderAxisRows()"> 축마다 다른 프로바이더/모델 쓰기
+        </label>
+      </div>
+      <div id="axisRows" style="margin-top:8px"></div>
+
+      <div class="row" style="margin-top:14px">
+        <button class="primary" onclick="saveConfig()">저장하고 시작</button>
+        <span id="cfgNote" class="muted"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 세이브 슬롯 (다중 캠페인) -->
+  <div id="saves" style="display:none">
+    <div class="card" style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px">
+      <h2 style="margin:0 0 4px;font-size:17px">💾 세이브</h2>
+      <div class="hint">캠페인은 서버에 저장됩니다(상태 + 이야기). API 키는 저장되지 않습니다. 현재 슬롯: <b id="curSlot"></b></div>
+      <div class="row" style="margin-top:10px">
+        <input id="saveName" placeholder="새 이름으로 저장 (비우면 현재 슬롯)" autocomplete="off"
+          style="flex:1;min-width:180px;padding:9px 11px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:14px">
+        <button class="primary" onclick="saveCurrent()">저장</button>
+        <button class="ghost" onclick="hideSaves()">닫기</button>
+      </div>
+      <div id="slotList" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <!-- 창세 — 양식 v6 (단일 화면) -->
+  <div id="genesis" style="display:none">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h2 style="margin:0;font-size:18px">🌍 세계 만들기</h2>
+        <div class="row">
+          <label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-size:12.5px" class="muted"
+                 title="실존 세계관·고증이 필요할 때만. 모델이 웹을 검색해 생성에 반영합니다 (Anthropic 전용·비용↑).">
+            <input type="checkbox" id="webSearch"> 🌐 웹 검색
+          </label>
+          <select id="presetSel" onchange="applyPreset()"><option value="">프리셋 ▾</option></select>
+        </div>
+      </div>
+
+      <!-- 세계관 -->
+      <div class="sect">
+        <div class="secthead"><b>세계관</b><span class="grow"></span>
+          <button onclick="genSection('lore')">생성하기</button>
+          <button onclick="refineLore()">정제하기</button></div>
+        <textarea id="f_lore" rows="6" maxlength="3000" oninput="loreCount()"
+          placeholder="세계의 배경·규칙·역사 등. 내가 누구인지는 아래 '나' 칸에서. (직접 쓰거나 [생성하기])"></textarea>
+        <div class="ctr" id="loreCtr">0/3000자 · 1500자 넘으면 정제 권장</div>
+      </div>
+
+      <!-- 분위기 -->
+      <div class="sect">
+        <div class="secthead"><b>분위기</b><span class="grow"></span>
+          <button onclick="genSection('tone')">생성하기</button></div>
+        <input id="f_tone" maxlength="100" oninput="toneCount()" style="width:100%"
+          placeholder="서술 문체 지침 — 예: 건조한 서정, 관찰체">
+        <div class="ctr" id="toneCtr">0/100자</div>
+        <textarea id="f_tone_sample" rows="3" style="width:100%;margin-top:6px"
+          placeholder="문체 본보기(선택) — 원하는 산문 2~4문장, 또는 참조 작가·작품. 서술자가 이 문체를 따른다."></textarea>
+      </div>
+
+      <!-- 시점 -->
+      <div class="sect">
+        <div class="secthead"><b>시점</b></div>
+        <select id="f_vp" style="width:100%">
+          <option value="1p_present">1인칭 현재 ("나는 ~한다")</option>
+          <option value="3p_limited">3인칭 제한 ("그는 ~했다")</option>
+          <option value="3p_omni" disabled>3인칭 전지 (준비 중)</option>
+        </select>
+      </div>
+
+      <!-- 나 (페르소나) — 추적값·인물보다 위: '나'를 먼저 정해 거기 맞는 추적값·인물을 생성 -->
+      <div class="sect">
+        <div class="secthead"><b>나</b><span class="grow"></span>
+          <button onclick="genSection('persona')">생성하기</button></div>
+        <div class="row">
+          <input id="f_pname" placeholder="이름" style="flex:1">
+          <select id="f_pgender"><option value="">성별</option><option>남</option><option>여</option><option>기타</option></select>
+          <input id="f_page" placeholder="나이" style="width:90px">
+        </div>
+        <textarea id="f_pdesc" rows="3" maxlength="500" style="margin-top:6px"
+          placeholder="이 세계에서 나는 누구인가. 비우면 플레이하며 자연히 형성."></textarea>
+      </div>
+
+      <!-- 추적값 -->
+      <div class="sect">
+        <div class="secthead"><b>추적값</b> <span class="muted" style="font-size:12px">최대 10</span><span class="grow"></span>
+          <button onclick="addTrackerRow()">+ 행 추가</button>
+          <button onclick="genSection('trackers')">생성하기</button></div>
+        <div id="trackerRows"></div>
+      </div>
+
+      <!-- 인물 -->
+      <div class="sect">
+        <div class="secthead"><b>인물</b><span class="grow"></span>
+          <button onclick="addCharRow()">+ 행 추가</button>
+          <button onclick="genSection('characters')">생성하기</button></div>
+        <div class="row" style="flex-wrap:wrap;gap:4px;margin-bottom:8px;font-size:12px" title="호감도 단계 이름 (낮음→높음). 끝의 둘은 연애 가능 인물 전용.">
+          <span class="muted">호감도</span>
+          <input class="aff_lv" style="width:52px" value="적대" oninput="refreshAffinityOptions()">
+          <input class="aff_lv" style="width:52px" value="경계" oninput="refreshAffinityOptions()">
+          <input class="aff_lv" style="width:52px" value="중립" oninput="refreshAffinityOptions()">
+          <input class="aff_lv" style="width:52px" value="호의" oninput="refreshAffinityOptions()">
+          <input class="aff_lv" style="width:52px" value="신뢰" oninput="refreshAffinityOptions()">
+          <span class="muted">💗</span>
+          <input class="aff_rlv" style="width:52px" value="연심" oninput="refreshAffinityOptions()">
+          <input class="aff_rlv" style="width:52px" value="헌신" oninput="refreshAffinityOptions()">
+        </div>
+        <div id="charRows"></div>
+        <div class="hint">⭐ = 매 턴 등장(core, 권장 8명 이하). 미체크 = 잠듦(이름 부르면 깨어남). 💗 = 연애 가능(연심·헌신 단계 개방).</div>
+        <label style="display:flex;gap:7px;align-items:center;cursor:pointer;margin-top:4px;font-size:13px">
+          <input type="checkbox" id="autoChars" checked> 플레이 중 새 인물 등장 허용 <span class="muted">(auto_characters)</span>
+        </label>
+      </div>
+
+      <!-- 반복 사건 -->
+      <div class="sect">
+        <div class="secthead"><b>반복 사건</b> <span class="muted" style="font-size:12px">최대 15</span><span class="grow"></span>
+          <button onclick="addEventRow()">+ 행 추가</button>
+          <button onclick="genSection('events')">생성하기</button></div>
+        <div id="eventRows"></div>
+      </div>
+
+      <!-- 시작 장면 -->
+      <div class="sect">
+        <div class="secthead"><b>시작 장면</b><span class="grow"></span>
+          <button onclick="genSection('opening')">생성하기</button></div>
+        <div class="row" style="margin-bottom:6px;flex-wrap:wrap;gap:6px">
+          <input id="f_oy" type="number" value="1" style="width:64px"><span class="muted">년</span>
+          <input id="f_om" type="number" value="1" style="width:54px"><span class="muted">월</span>
+          <input id="f_od" type="number" value="1" style="width:54px"><span class="muted">일</span>
+          <input id="f_oloc" maxlength="60" style="flex:1;min-width:120px" placeholder="시작 장소 (예: 편전)">
+        </div>
+        <input id="f_opresent" maxlength="120" style="width:100%;margin-bottom:6px" placeholder="시작 장면 인물 (쉼표로 구분)">
+        <textarea id="f_oscene" rows="5" maxlength="2000"
+          placeholder="시작 상황 — 지금 어디서 무엇을 하는 중인지, 막 일어나려는 정황. 이 글이 그대로 0장이 됩니다. [생성하기]로 디테일을 더하거나 빈 칸(날짜·장소·인물)을 채울 수 있습니다."></textarea>
+      </div>
+
+      <div class="sect" style="text-align:center;padding-top:16px">
+        <button class="primary" style="padding:10px 32px;font-size:15px" onclick="startGame()">시작하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 플레이 -->
+  <div id="play" style="display:none">
+    <div id="chatcol">
+      <div id="chat"></div>
+      <div id="composer">
+        <textarea id="actionInput" rows="3" placeholder="행동을 문장으로… 여러 문단 가능 (Shift+Enter 줄바꿈, Enter 제출)"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="primary" onclick="submitAction()">제출</button>
+          <span id="whyNote" class="muted"></span>
+        </div>
+      </div>
+    </div>
+    <div id="panel">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">상태</h3>
+        <button id="paneltoggle" class="ghost" onclick="togglePanel()">접기/펼치기</button>
+      </div>
+      <div class="body" id="panelBody"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let PROVIDERS = [];
+const AXIS_LABEL = { genesis:"창세", director:"연출", narrator:"서술", extractor:"인양", consolidator:"응고" };
+const LS_KEY = "ne_apikeys";        // localStorage — API 키 전용(게임 상태는 서버가 진실)
+
+// 배포 토큰 인증 — URL ?token=… 으로 한 번 들어오면 기기에 저장하고 이후 모든 요청 헤더에 붙인다 (NE_AUTH_TOKEN)
+const NE_TOKEN = (new URLSearchParams(location.search).get("token")) || localStorage.getItem("ne_token") || "";
+if(NE_TOKEN) localStorage.setItem("ne_token", NE_TOKEN);
+function authHeaders(base){ const h = base || {}; if(NE_TOKEN) h["Authorization"] = "Bearer " + NE_TOKEN; return h; }
+async function api(path, body){
+  const opt = { method: body===undefined ? "GET" : "POST", headers:authHeaders({"Content-Type":"application/json"}) };
+  if(body!==undefined) opt.body = JSON.stringify(body);
+  const r = await fetch(path, opt);
+  if(!r.ok){
+    let detail = r.status;
+    try{ const j = await r.json(); detail = j.detail || JSON.stringify(j); }catch(e){ try{ detail = await r.text(); }catch(_){} }
+    const err = new Error(detail); err.status = r.status; throw err;
+  }
+  return r.json();
+}
+function handleNeedKey(e){
+  if(e && e.status===428){ alert("API 키를 먼저 입력하세요."); showSettings(); return true; }
+  return false;
+}
+
+// ── 계정 (아이디·비밀번호) — 로그인하면 기기 간 세이브 동기화. 익명도 그대로 플레이 가능 ──
+let ACCT = null;
+async function refreshAuth(){
+  try{ ACCT = await api("/auth/me"); }catch(e){ ACCT = {authenticated:false}; }
+  const badge = document.getElementById("acctbadge"), btn = document.getElementById("acctBtn");
+  if(ACCT.authenticated){
+    badge.textContent = "👤 " + ACCT.username; badge.style.display = "";
+    btn.textContent = "로그아웃";
+  }else{
+    badge.style.display = "none"; btn.textContent = "로그인";
+  }
+}
+function showLogin(){
+  ["settings","saves"].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display="none"; });
+  document.getElementById("loginNote").textContent = "";
+  document.getElementById("login").style.display = "block";
+  document.getElementById("loginUser").focus();
+}
+async function authBtn(){
+  if(ACCT && ACCT.authenticated){
+    if(!confirm(ACCT.username + " 로그아웃할까요? (이 기기는 다시 익명으로)")) return;
+    await api("/auth/logout", {}); location.reload(); return;
+  }
+  showLogin();
+}
+async function _authSubmit(path){
+  const username = document.getElementById("loginUser").value.trim();
+  const password = document.getElementById("loginPw").value;
+  const note = document.getElementById("loginNote");
+  if(!username || !password){ note.textContent = "아이디와 비밀번호를 입력하세요."; return; }
+  note.textContent = "처리 중…";
+  try{
+    await api(path, {username, password});
+    location.reload();                     // 로그인 성공 → 내 계정 세이브로 새로고침
+  }catch(e){ note.textContent = "⚠ " + e.message; }
+}
+function doLogin(){ _authSubmit("/auth/login"); }
+function doRegister(){ _authSubmit("/auth/register"); }
+
+function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function displayValue(t){   // 추적값 표시 — labels 있으면 라벨, 없으면(범위 밖) 숫자 (display_value JS 쌍)
+  if(t.labels){ const k=String(Math.round(t.value)); return (k in t.labels)?t.labels[k]:(""+t.value); }
+  return ""+t.value;
+}
+
+// ── 부팅 ──
+async function boot(){
+  await refreshAuth();
+  const cfg = await api("/config/status");
+  PROVIDERS = cfg.providers || [];
+  buildProviderUI();
+  document.getElementById("modebadge").textContent =
+    cfg.mock ? "MOCK (비용 0)" : (cfg.configured ? "실 API ✓" : "키 미설정");
+  if(cfg.mock){ await loadGame(); return; }
+  const saved = loadKeysLocal();
+  if(saved){
+    try{ await api("/config", saved); document.getElementById("modebadge").textContent="실 API ✓"; await loadGame(); return; }
+    catch(e){ /* 설정 화면으로 */ }
+  }
+  if(cfg.configured){ await loadGame(); return; }
+  showSettings();
+}
+async function loadGame(){
+  const s = await api("/state");
+  if(s.started){ enterPlay(s.state, s.messages); }
+  else { document.getElementById("settings").style.display="none"; showGenesis(); }
+}
+
+// ── 세이브 슬롯 (다중 캠페인) ──
+async function showSaves(){
+  document.getElementById("genesis").style.display="none";
+  document.getElementById("play").style.display="none";
+  document.getElementById("settings").style.display="none";
+  document.getElementById("saves").style.display="block";
+  try{ const r = await api("/saves"); renderSlots(r.slots, r.current); }
+  catch(e){ alert("세이브 목록 실패: "+e.message); }
+}
+function hideSaves(){ document.getElementById("saves").style.display="none"; boot(); }
+function renderSlots(slots, current){
+  if(current!==undefined) document.getElementById("curSlot").textContent = current;
+  const box = document.getElementById("slotList");
+  if(!slots || !slots.length){ box.innerHTML = `<div class="muted">저장된 캠페인이 없습니다.</div>`; return; }
+  box.innerHTML = slots.map(s=>`
+    <div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:9px 0">
+      <div style="min-width:0">
+        <div><b>${esc(s.name)}</b> ${s.name===current?'<span class="badge">현재</span>':''}</div>
+        <div class="muted">${esc(s.title||"")} · ${esc(s.date||"창세 전")} · ${s.started?("턴 "+s.turn):"창세 중"}</div>
+      </div>
+      <div class="row">
+        <button onclick="loadSlot('${s.name}')">불러오기</button>
+        ${s.has_world?`<button onclick="restartWorld('${s.name}')">🔄 이 세계로 새로</button>`:""}
+        <button class="ghost" onclick="deleteSlot('${s.name}')">삭제</button>
+      </div>
+    </div>`).join("");
+}
+async function saveCurrent(){
+  const name = document.getElementById("saveName").value.trim();
+  busy(true);
+  try{ const r = await api("/save", {name}); document.getElementById("saveName").value="";
+       renderSlots(r.slots, r.slot); }
+  catch(e){ if(!handleNeedKey(e)) alert("저장 실패: "+e.message); } finally{ busy(false); }
+}
+async function loadSlot(name){
+  busy(true);
+  try{ await api("/load", {name}); document.getElementById("saves").style.display="none"; await loadGame(); }
+  catch(e){ alert("불러오기 실패: "+e.message); } finally{ busy(false); }
+}
+async function restartWorld(name){   // 이 세계로 새로 시작 — 5단계 없이 즉시(디버깅 재사용)
+  if(!confirm(`'${name}'의 창세로 새로 시작할까요? 현재 진행은 초기화됩니다.`)) return;
+  busy(true);
+  try{ await api("/restart", {name}); document.getElementById("saves").style.display="none"; await loadGame(); }
+  catch(e){ if(!handleNeedKey(e)) alert("재시작 실패: "+e.message); } finally{ busy(false); }
+}
+async function deleteSlot(name){
+  if(!confirm(`'${name}' 세이브를 삭제할까요?`)) return;
+  busy(true);
+  try{ const r = await api("/delete", {name}); renderSlots(r.slots); }
+  catch(e){ alert("삭제 실패: "+e.message); } finally{ busy(false); }
+}
+
+// ── API 키 설정 화면 ──
+function showSettings(){
+  document.getElementById("genesis").style.display="none";
+  document.getElementById("play").style.display="none";
+  document.getElementById("saves").style.display="none";
+  document.getElementById("settings").style.display="block";
+  const saved = loadKeysLocal();
+  if(saved){
+    document.getElementById("mProvider").value = saved.provider || "anthropic";
+    document.getElementById("mKey").value = saved.api_key || "";
+    document.getElementById("advanced").checked = !!saved.axes;
+  }
+  onProviderChange();
+}
+function buildProviderUI(){
+  const sel = document.getElementById("mProvider");
+  if(!sel || sel.options.length) return;
+  PROVIDERS.forEach(p=>{ const o=document.createElement("option"); o.value=p.id; o.textContent=p.label; sel.appendChild(o); });
+}
+function providerMeta(id){ return PROVIDERS.find(p=>p.id===id) || {defaults:{},models:[],key_hint:""}; }
+function onProviderChange(){
+  const p = providerMeta(document.getElementById("mProvider").value);
+  document.getElementById("mKey").placeholder = p.key_hint || "API 키";
+  renderAxisRows();
+}
+function renderAxisRows(){
+  const adv = document.getElementById("advanced").checked;
+  const masterP = document.getElementById("mProvider").value;
+  const saved = loadKeysLocal() || {};
+  const box = document.getElementById("axisRows"); box.innerHTML="";
+  Object.keys(AXIS_LABEL).forEach(ax=>{
+    const def = providerMeta(masterP).defaults[ax] || "";
+    const savedModel = (saved.models && saved.models[ax]) || (saved.axes && saved.axes[ax] && saved.axes[ax].model) || def;
+    const savedProv = (saved.axes && saved.axes[ax] && saved.axes[ax].provider) || masterP;
+    const savedKey = (saved.axes && saved.axes[ax] && saved.axes[ax].api_key) || "";
+    const row = document.createElement("div"); row.className="row"; row.style.marginTop="6px";
+    let h = `<label class="muted" style="width:90px">${AXIS_LABEL[ax]} 모델</label>`;
+    if(adv){
+      h += `<select id="prov_${ax}" style="padding:7px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px">`+
+           PROVIDERS.map(p=>`<option value="${p.id}" ${p.id===savedProv?"selected":""}>${p.label}</option>`).join("")+`</select>`;
+      h += `<input id="key_${ax}" type="password" placeholder="기본 키 사용" value="${esc(savedKey)}" style="width:130px;padding:7px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;font-size:13px">`;
+    }
+    h += `<input id="model_${ax}" value="${savedModel}" placeholder="${def}" style="flex:1;min-width:140px;padding:7px 9px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;font-size:13px">`;
+    row.innerHTML = h; box.appendChild(row);
+  });
+}
+function toggleKeyVisible(){ const k=document.getElementById("mKey"); k.type = k.type==="password"?"text":"password"; }
+function buildConfigPayload(){
+  const provider = document.getElementById("mProvider").value;
+  const api_key = document.getElementById("mKey").value.trim();
+  const models = {}; Object.keys(AXIS_LABEL).forEach(a=> models[a]=document.getElementById("model_"+a).value.trim());
+  let axes = null;
+  if(document.getElementById("advanced").checked){
+    axes = {};
+    Object.keys(AXIS_LABEL).forEach(a=>{
+      axes[a] = { provider: document.getElementById("prov_"+a).value,
+                  api_key: document.getElementById("key_"+a).value.trim(),
+                  model: document.getElementById("model_"+a).value.trim() };
+    });
+  }
+  return { provider, api_key, models, axes };
+}
+async function verifyKey(){
+  const p = buildConfigPayload();
+  const el = document.getElementById("verifyStatus");
+  el.textContent = "검증 중…"; el.style.color="var(--dim)";
+  try{
+    const r = await api("/config/verify", {provider:p.provider, api_key:p.api_key, model:(p.models.genesis||"")});
+    if(r.ok){ el.textContent = "✓ 키가 정상 작동합니다."; el.style.color="var(--accent2)"; }
+    else { el.textContent = "✗ "+labelKind(r.kind)+" — "+(r.message||""); el.style.color="var(--warn)"; }
+  }catch(e){ el.textContent="✗ 검증 실패: "+e.message; el.style.color="var(--warn)"; }
+}
+function labelKind(k){ return ({auth:"키 오류",balance:"잔액/한도",provider:"프로바이더 오류",network:"네트워크",config:"설정"})[k]||k; }
+async function saveConfig(){
+  const p = buildConfigPayload();
+  if(!p.api_key && !(p.axes && Object.values(p.axes).some(a=>a.api_key))){
+    alert("API 키를 입력하세요."); return;
+  }
+  const note = document.getElementById("cfgNote"); note.textContent="저장 중…";
+  busy(true);
+  try{
+    await api("/config", p);
+    saveKeysLocal(p);                         // 기기 로컬에만
+    document.getElementById("modebadge").textContent="실 API ✓";
+    note.textContent="";
+    await loadGame();
+  }catch(e){ note.textContent="실패: "+e.message; } finally{ busy(false); }
+}
+function loadKeysLocal(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)||"null"); }catch(e){ return null; } }
+function saveKeysLocal(p){ try{ localStorage.setItem(LS_KEY, JSON.stringify(p)); }catch(e){} }
+
+// ── 창세 화면 (양식 v6 — 단일 화면) ──
+function val(id){ const el=document.getElementById(id); return el?el.value:""; }
+function ws(){ const c=document.getElementById("webSearch"); return !!(c&&c.checked); }
+function numOrNull(s){ s=(""+s).trim(); return s===""?null:Number(s); }
+function toggleAdv(el){ const a=el.nextElementSibling;
+  const open=a.style.display!=="none"; a.style.display=open?"none":"flex";
+  el.textContent=(open?"▸":"▾")+el.textContent.slice(1); }
+
+function showGenesis(){
+  document.getElementById("play").style.display="none";
+  document.getElementById("settings").style.display="none";
+  document.getElementById("saves").style.display="none";
+  document.getElementById("genesis").style.display="block";
+  buildPresetUI();
+  if(!document.querySelector("#trackerRows .trkrow")) addTrackerRow();
+  if(!document.querySelector("#charRows .chrrow")) addCharRow();
+  loreCount(); toneCount();
+}
+function loreCount(){ const n=val("f_lore").length; const c=document.getElementById("loreCtr");
+  c.textContent=`${n}/3000자 · 1500자 넘으면 정제 권장`; c.classList.toggle("over", n>1500); }
+function toneCount(){ const n=val("f_tone").length; document.getElementById("toneCtr").textContent=`${n}/100자`; }
+
+// ── 추적값 행 ──
+function addTrackerRow(t){
+  if(document.querySelectorAll("#trackerRows .trkrow").length>=10){ alert("추적값은 최대 10개입니다."); return; }
+  t=t||{};
+  const labels = t.labels ? Object.keys(t.labels).sort((a,b)=>a-b).map(k=>t.labels[k]).join(",") : "";
+  const div=document.createElement("div"); div.className="trkrow rowcard";
+  div.innerHTML = `
+    <div class="row">
+      <input class="t_name" maxlength="20" placeholder="이름" style="flex:2" value="${esc(t.name||"")}">
+      <input class="t_unit" maxlength="6" placeholder="단위" style="width:54px" value="${esc(t.unit||"")}" title="표시 단위 — 예: 위·골드·점·%">
+      <input class="t_val" type="number" placeholder="초기값" style="width:72px" value="${t.value!=null?t.value:""}">
+      <input class="t_min" type="number" placeholder="최소" style="width:60px" value="${t.min!=null?t.min:""}">
+      <input class="t_max" type="number" placeholder="최대" style="width:60px" value="${t.max!=null?t.max:""}">
+      <button class="ghost" onclick="removeTrackerRow(this)">✕</button>
+    </div>
+    <div class="advtoggle" onclick="toggleAdv(this)">▸ 고급</div>
+    <div class="adv" style="display:none">
+      <div class="row"><span class="lbl">라벨</span><input class="t_labels" placeholder="D,C,B,A,S (쉼표 · min~max 순서)" style="flex:1" value="${esc(labels)}"></div>
+      <label class="row" style="cursor:pointer"><input class="t_active" type="checkbox" ${t.active===false?"":"checked"}> 활성 <span class="muted">(미체크 시 잠듦)</span></label>
+    </div>`;
+  document.getElementById("trackerRows").appendChild(div);
+}
+function collectTrackers(){
+  return [...document.querySelectorAll("#trackerRows .trkrow")].map(r=>{
+    const q=c=>r.querySelector("."+c);
+    const min=numOrNull(q("t_min").value), max=numOrNull(q("t_max").value);
+    const ls=q("t_labels").value.trim();
+    const o={ name:q("t_name").value.trim(), unit:q("t_unit").value.trim()||null,
+      value:Number(q("t_val").value||0), min, max, active:q("t_active").checked };
+    if(ls && min!=null && max!=null){      // 라벨 쉼표 → dict (min부터 순서대로)
+      const parts=ls.split(",").map(s=>s.trim()).filter(Boolean);
+      const d={}; parts.forEach((p,i)=> d[String(min+i)]=p); o.labels=d;
+    }
+    return o;
+  }).filter(t=>t.name);
+}
+function removeTrackerRow(btn){          // 캐스케이드 삭제 — 이 추적값을 트리거로 참조하는 이벤트도 함께
+  const row=btn.closest(".trkrow");
+  const name=(row.querySelector(".t_name").value||"").trim();
+  if(name){
+    const refs=[...document.querySelectorAll("#eventRows .evtrow")].filter(r=>{
+      const sel=r.querySelector(".e_cond_tracker");      // 추적값 조건 트리거만 — '활성화'(e_activates)는 무관
+      return sel && sel.value===name;
+    });
+    if(refs.length && !confirm(`이 추적값을 참조하는 이벤트 ${refs.length}개도 함께 삭제됩니다. 계속하시겠습니까?`)) return;
+    refs.forEach(r=>r.remove());
+  }
+  row.remove();
+}
+function validateLabels(){                  // 라벨 개수 === (max-min+1) 검증
+  for(const r of document.querySelectorAll("#trackerRows .trkrow")){
+    const ls=r.querySelector(".t_labels").value.trim(); if(!ls) continue;
+    const nm=r.querySelector(".t_name").value.trim()||"(이름없음)";
+    const min=r.querySelector(".t_min").value, max=r.querySelector(".t_max").value;
+    if(min===""||max===""){ return `'${nm}': 라벨을 쓰려면 최소·최대를 채우세요.`; }
+    const n=ls.split(",").map(s=>s.trim()).filter(Boolean).length, need=Number(max)-Number(min)+1;
+    if(n!==need){ return `'${nm}': 라벨 ${n}개가 범위(${min}~${max} = ${need}개)와 안 맞습니다.`; }
+  }
+  return "";
+}
+
+// ── 인물 행 ──
+function addCharRow(c){
+  c=c||{};
+  const isCore = c.tier ? c.tier==="core" : true;
+  const div=document.createElement("div"); div.className="chrrow rowcard";
+  const gopt=g=>["남","여","기타"].map(x=>`<option ${g===x?"selected":""}>${x}</option>`).join("");
+  div.innerHTML = `
+    <div class="row">
+      <input class="c_name" placeholder="이름" style="flex:1" value="${esc(c.name||"")}">
+      <input class="c_role" maxlength="30" placeholder="역할" style="flex:1" value="${esc(c.role||"")}">
+      <select class="c_gender"><option value="">성별</option>${gopt(c.gender||"")}</select>
+      <select class="c_affinity" title="시작 호감도 단계" style="max-width:74px;font-size:12px"></select>
+      <label class="row" style="cursor:pointer" title="연애 가능 인물(연심·헌신 단계 개방)"><input class="c_romance" type="checkbox" ${c.romanceable?"checked":""} onchange="fillAffinitySelect(this.closest('.chrrow'))"> 💗</label>
+      <label class="row" style="cursor:pointer" title="주요 인물(매 턴 등장)"><input class="c_core" type="checkbox" ${isCore?"checked":""}> ⭐</label>
+      <button class="ghost" onclick="this.closest('.chrrow').remove()">✕</button>
+    </div>
+    <input class="c_disp" maxlength="100" placeholder="성향" style="width:100%;margin-top:5px" value="${esc(c.disposition||"")}">
+    <input class="c_rel"  maxlength="100" placeholder="관계" style="width:100%;margin-top:5px" value="${esc(c.relation||"")}">
+    <input class="c_desire" maxlength="100" placeholder="욕망" style="width:100%;margin-top:5px" value="${esc(c.desire||"")}">
+    <input class="c_voice" maxlength="120" placeholder="화법 — 말투·어조·습관적 표현" style="width:100%;margin-top:5px" value="${esc(c.voice||"")}">
+    <input class="c_example" maxlength="120" placeholder='대사예시 — "전형적인 대사를 따옴표로"' style="width:100%;margin-top:5px" value="${esc(c.example_line||"")}">
+    <input class="c_manner" maxlength="120" placeholder="버릇 — 행동·몸짓 (선택)" style="width:100%;margin-top:5px" value="${esc(c.mannerisms||"")}">`;
+  document.getElementById("charRows").appendChild(div);
+  fillAffinitySelect(div, c.affinity);   // 호감도 단계 select 채우기(현재 라벨 + romanceable 반영)
+}
+// ── 호감도 단계 라벨 ──
+function affLevels(){ return [...document.querySelectorAll(".aff_lv")].map(e=>e.value.trim()).filter(Boolean); }
+function affRomance(){ return [...document.querySelectorAll(".aff_rlv")].map(e=>e.value.trim()).filter(Boolean); }
+function fillAffinitySelect(row, value){    // value(인덱스) 주면 그걸 선택, 없으면 현재 선택 유지
+  const sel=row.querySelector(".c_affinity"); if(!sel) return;
+  const rom=row.querySelector(".c_romance").checked;
+  let cur = value!=null ? Number(value) : (sel.value!==""?Number(sel.value):2);  // 기본 중립(2)
+  const levels = affLevels().concat(rom ? affRomance() : []);
+  if(cur>levels.length-1) cur=levels.length-1;   // 연애 끄면 인덱스 클램프
+  sel.innerHTML = levels.map((lb,i)=>`<option value="${i}" ${i===cur?"selected":""}>${esc(lb)}</option>`).join("");
+}
+function refreshAffinityOptions(){          // 라벨 입력이 바뀌면 모든 인물 select 갱신(현재 선택 유지)
+  document.querySelectorAll("#charRows .chrrow").forEach(row=>fillAffinitySelect(row));
+}
+function collectChars(){
+  return [...document.querySelectorAll("#charRows .chrrow")].map(r=>{
+    const q=c=>r.querySelector("."+c);
+    return { name:q("c_name").value.trim(), role:q("c_role").value.trim(),
+      gender:q("c_gender").value||null, disposition:q("c_disp").value.trim(),
+      relation:q("c_rel").value.trim(), desire:q("c_desire").value.trim(),
+      voice:q("c_voice").value.trim()||null, example_line:q("c_example").value.trim()||null,
+      mannerisms:q("c_manner").value.trim()||null,
+      affinity:q("c_affinity").value!==""?Number(q("c_affinity").value):2,
+      romanceable:q("c_romance").checked,
+      tier:q("c_core").checked?"core":"db" };
+  }).filter(c=>c.name);
+}
+
+// ── 반복 사건 행 (주기 드롭다운 → calendar 문자열) ──
+const EVT_TYPES = [["every_n_days","매 N일"],["every_n_weeks","매 N주"],["monthly","매월 N일"],
+  ["full_moon","매 보름"],["new_moon","매 그믐"],["yearly","매년 M월 N일"],["seasonal","매년 계절"]];
+function evtParamsHTML(type, ev){ ev=ev||{};
+  if(type==="every_n_days") return `<input class="e_n" type="number" style="width:60px" value="${ev.n||7}"><span class="muted">일</span>`;
+  if(type==="every_n_weeks") return `<input class="e_n" type="number" style="width:60px" value="${ev.n||1}"><span class="muted">주</span>`;
+  if(type==="monthly") return `<span class="muted">월</span><input class="e_day" type="number" style="width:60px" value="${ev.day||1}"><span class="muted">일</span>`;
+  if(type==="yearly") return `<input class="e_month" type="number" style="width:56px" value="${ev.month||1}"><span class="muted">월</span><input class="e_day" type="number" style="width:56px" value="${ev.day||1}"><span class="muted">일</span>`;
+  if(type==="seasonal"){ const s=ev.season||"봄"; return `<select class="e_season">`+["봄","여름","가을","겨울"].map(x=>`<option ${s===x?"selected":""}>${x}</option>`).join("")+`</select>`; }
+  return "";   // full_moon / new_moon — 파라미터 없음
+}
+function evtTypeChange(sel){ const ev=sel.parentElement.querySelector(".e_params"); ev.innerHTML=evtParamsHTML(sel.value); }
+// 달력 트리거 슬롯(주기 드롭다운+파라미터) HTML
+function calTriggerHTML(ev){ ev=ev||{}; const type=ev.type||"every_n_days";
+  return `<select class="e_type" onchange="evtTypeChange(this)">${EVT_TYPES.map(([v,l])=>`<option value="${v}" ${type===v?"selected":""}>${l}</option>`).join("")}</select>`+
+         `<span class="e_params">${evtParamsHTML(type, ev)}</span>`; }
+// 추적값 조건 트리거 슬롯([추적값][이하/이상][기준값]) HTML
+function condTriggerHTML(ev){ ev=ev||{}; const c=ev.condition||{}; const op=c.op||"<=";
+  const names=collectTrackers().map(t=>t.name);
+  const opts=names.map(n=>`<option ${c.tracker===n?"selected":""}>${esc(n)}</option>`).join("");
+  return `<select class="e_cond_tracker"><option value="">— 추적값 —</option>${opts}</select>`+
+         `<select class="e_cond_op"><option value="<=" ${op==="<="?"selected":""}>이하</option><option value=">=" ${op===">="?"selected":""}>이상</option></select>`+
+         `<input class="e_cond_val" type="number" style="width:78px" placeholder="기준값" value="${c.value!=null?c.value:""}">`; }
+function evtKindChange(sel){    // 트리거 종류 전환 — 달력 ↔ 추적값 조건
+  const slot=sel.closest(".evtrow").querySelector(".e_trigger");
+  slot.innerHTML = sel.value==="tracker" ? condTriggerHTML() : calTriggerHTML();
+}
+function addEventRow(ev){
+  if(document.querySelectorAll("#eventRows .evtrow").length>=15){ alert("반복 사건은 최대 15건입니다."); return; }
+  ev=ev||{}; const isCond=!!ev.condition;
+  const div=document.createElement("div"); div.className="evtrow rowcard";
+  div.innerHTML = `
+    <div class="row">
+      <select class="e_kind" onchange="evtKindChange(this)">
+        <option value="calendar" ${isCond?"":"selected"}>📅 달력</option>
+        <option value="tracker" ${isCond?"selected":""}>📊 추적값 조건</option>
+      </select>
+      <span class="e_trigger">${isCond?condTriggerHTML(ev):calTriggerHTML(ev)}</span>
+      <span class="grow"></span>
+      <button class="ghost" onclick="this.closest('.evtrow').remove()">✕</button>
+    </div>
+    <input class="e_content" maxlength="200" placeholder="내용" style="width:100%;margin-top:5px" value="${esc(ev.content||"")}">
+    <div class="advtoggle" onclick="toggleAdv(this)">▸ 고급</div>
+    <div class="adv" style="display:none">
+      <div class="row"><span class="lbl">활성화</span><select class="e_activates"><option value="">— 등록된 추적값 중 선택 —</option></select></div>
+    </div>`;
+  document.getElementById("eventRows").appendChild(div);
+  fillActivates(div.querySelector(".e_activates"), (ev.activates&&ev.activates[0])||"");
+}
+function fillActivates(sel, cur){    // 현재 추적값 이름으로 드롭다운 채움
+  const names=collectTrackers().map(t=>t.name);
+  sel.innerHTML=`<option value="">— 등록된 추적값 중 선택 —</option>`+names.map(n=>`<option ${n===cur?"selected":""}>${esc(n)}</option>`).join("");
+}
+function eventToCalendar(type, v){
+  if(type==="every_n_days") return "매"+(v.n||7)+"일";
+  if(type==="every_n_weeks") return "매"+(v.n||1)+"주";
+  if(type==="monthly") return "매월 "+(v.day||1)+"일";
+  if(type==="full_moon") return "매 보름";
+  if(type==="new_moon") return "매 그믐";
+  if(type==="yearly") return "매년 "+(v.month||1)+"월 "+(v.day||1)+"일";
+  if(type==="seasonal") return "매년 "+(v.season||"봄");
+  return "";
+}
+function collectEvents(){
+  return [...document.querySelectorAll("#eventRows .evtrow")].map(r=>{
+    const g=c=>{ const el=r.querySelector("."+c); return el?el.value.trim():""; };
+    const act=g("e_activates");
+    const base={ content:g("e_content"), activates: act?[act]:[] };
+    if(r.querySelector(".e_kind").value==="tracker"){     // 추적값 조건 트리거
+      const tracker=g("e_cond_tracker"), op=g("e_cond_op")||"<=", value=g("e_cond_val");
+      if(!tracker || value==="") return null;             // 불완전 조건은 버림
+      return { ...base, condition:{ tracker, op, value:Number(value) } };
+    }
+    const type=r.querySelector(".e_type").value;          // 달력 트리거
+    const cal=eventToCalendar(type, {n:+g("e_n"), day:+g("e_day"), month:+g("e_month"), season:g("e_season")});
+    return { ...base, calendar:cal };
+  }).filter(e=> e && (e.content || e.calendar || e.condition));
+}
+
+// ── 양식 수집 ──
+function collectForm(){
+  return {
+    world:{ lore:val("f_lore").trim(), tone:val("f_tone").trim(),
+            tone_sample:val("f_tone_sample").trim()||null,
+            affinity_levels:affLevels(), affinity_romance_levels:affRomance(),
+            viewpoint_mode:val("f_vp") },
+    trackers:collectTrackers(), characters:collectChars(), events:collectEvents(),
+    persona:collectPersona(),
+    opening:{ date:{ year:Number(val("f_oy")||1), month:Number(val("f_om")||1), day:Number(val("f_od")||1) },
+              scene:val("f_oscene").trim(),
+              location:val("f_oloc").trim()||null,
+              present_characters:val("f_opresent").split(",").map(s=>s.trim()).filter(Boolean) },
+    auto_characters: document.getElementById("autoChars").checked };
+}
+function collectPersona(){
+  return { name:val("f_pname").trim()||null, gender:val("f_pgender")||null,
+           age:val("f_page").trim()||null, description:val("f_pdesc").trim()||null };
+}
+// 칸 순서(위→아래). [생성하기] 맥락 = 대상 칸보다 '위'에 있는 모든 칸 (빈 칸은 생략).
+const SECTION_ORDER = ["lore","tone","viewpoint","persona","trackers","characters","events","opening"];
+function collectContext(section){
+  const at = SECTION_ORDER.indexOf(section);
+  const above = sec => at < 0 || at > SECTION_ORDER.indexOf(sec);   // sec이 대상 칸보다 위인가
+  const c={};
+  const lore=val("f_lore").trim(), tone=val("f_tone").trim(), toneSample=val("f_tone_sample").trim();
+  const world={};
+  if(above("lore") && lore) world.lore=lore;
+  if(above("tone") && tone) world.tone=tone;
+  if(above("tone") && toneSample) world.tone_sample=toneSample;
+  if(Object.keys(world).length) c.world=world;
+  if(above("viewpoint")) c.viewpoint=val("f_vp");
+  if(above("persona")){ const p=collectPersona(); if(Object.values(p).some(v=>v)) c.persona=p; }
+  if(above("trackers")){ const t=collectTrackers(); if(t.length) c.trackers=t; }
+  if(above("characters")){ const ch=collectChars(); if(ch.length) c.characters=ch; }
+  if(above("events")){ const e=collectEvents(); if(e.length) c.events=e; }
+  return c;
+}
+function sectionRequest(sec){  // 칸의 현재 텍스트를 생성 요청으로 (행 기반 칸은 빈 요청 → 제안)
+  if(sec==="lore") return val("f_lore").trim();
+  if(sec==="tone") return val("f_tone").trim();
+  if(sec==="persona") return val("f_pdesc").trim();
+  if(sec==="opening"){   // 현재 입력을 통째로 — 백엔드가 채워진 항목은 보존, 빈 항목만 채우고 시작 상황을 보강
+    const loc=val("f_oloc").trim(), present=val("f_opresent").trim(), sc=val("f_oscene").trim();
+    return "[현재 시작 장면 입력 — 채워진 항목은 그대로 보존, 빈 항목만 채우고 시작 상황은 디테일 보강]\n"+
+           `날짜: ${val("f_oy")||1}년 ${val("f_om")||1}월 ${val("f_od")||1}일\n`+
+           `장소: ${loc||"(비어있음 — 채워라)"}\n`+
+           `인물: ${present||"(비어있음 — 채워라)"}\n`+
+           `시작 상황: ${sc||"(비어있음 — 새로 써라)"}`;
+  }
+  return "";
+}
+
+// ── 칸별 생성 / 정제 / 시작 ──
+async function genSection(sec){
+  if(sec!=="lore" && !val("f_lore").trim()){
+    if(!confirm("💡 세계관을 먼저 채우면 더 나은 결과가 나옵니다.\n\n[확인] 그래도 생성 / [취소] 돌아가기")) return;
+  }
+  busy(true);
+  try{ const r=await api(`/genesis/generate/${sec}`, {request:sectionRequest(sec), context:collectContext(sec), web_search:ws()});
+       applySection(sec, r.result); }
+  catch(e){ if(!handleNeedKey(e)) alert("생성 실패: "+e.message); } finally{ busy(false); }
+}
+function applySection(sec, res){
+  if(sec==="lore"){ document.getElementById("f_lore").value=res.lore||""; loreCount(); }
+  else if(sec==="tone"){ document.getElementById("f_tone").value=res.tone||""; toneCount(); }
+  else if(sec==="trackers"){ document.getElementById("trackerRows").innerHTML=""; (res.trackers||[]).forEach(addTrackerRow); }
+  else if(sec==="characters"){ document.getElementById("charRows").innerHTML=""; (res.characters||[]).forEach(addCharRow); }
+  else if(sec==="events"){ document.getElementById("eventRows").innerHTML=""; (res.events||[]).forEach(addEventRow); }
+  else if(sec==="persona"){ const p=res.persona||{};
+    document.getElementById("f_pname").value=p.name||""; document.getElementById("f_pgender").value=p.gender||"";
+    document.getElementById("f_page").value=p.age||""; document.getElementById("f_pdesc").value=p.description||""; }
+  else if(sec==="opening"){ const o=res.opening||{}, d=o.date||{};
+    if(d.year) document.getElementById("f_oy").value=d.year;
+    if(d.month) document.getElementById("f_om").value=d.month;
+    if(d.day) document.getElementById("f_od").value=d.day;
+    if(o.scene) document.getElementById("f_oscene").value=o.scene;   // 보강된 시작 상황
+    if(o.location) document.getElementById("f_oloc").value=o.location;   // 빈 곳이 채워졌으면 반영(채워진 건 동일값)
+    if(o.present_characters && o.present_characters.length) document.getElementById("f_opresent").value=o.present_characters.join(", "); }
+}
+async function refineLore(){
+  const lore=val("f_lore").trim();
+  if(!lore){ alert("정제할 세계관이 없습니다."); return; }
+  busy(true);
+  try{ const r=await api("/genesis/refine-lore", {lore}); document.getElementById("f_lore").value=r.lore||lore; loreCount(); }
+  catch(e){ if(!handleNeedKey(e)) alert("정제 실패: "+e.message); } finally{ busy(false); }
+}
+async function startGame(){
+  const lerr=validateLabels(); if(lerr){ alert("⚠ "+lerr); return; }
+  const lore=val("f_lore").trim();
+  if(lore.length>1500){
+    if(!confirm("⚠ 세계관이 1500자를 초과합니다.\n\n정제하면 매 턴 토큰 비용이 줄어듭니다.\n\n그래도 시작하시겠습니까?")) return;
+  } else if(lore.length===0){
+    if(!confirm("💡 세계관을 채우면 더 좋은 첫 장면이 나옵니다.\n\n그래도 시작하시겠습니까?")) return;
+  }
+  busy(true);
+  try{ await api("/genesis/start", collectForm()); const s=await api("/state"); enterPlay(s.state, s.messages); }
+  catch(e){ if(!handleNeedKey(e)) alert("시작 실패: "+e.message); } finally{ busy(false); }
+}
+
+// ── 프리셋 ──
+const PRESETS = {
+  "검술 학원":{ world:{lore:"변방의 검술 학원 클라이덴. 재능보다 가문이 앞서는 곳에서, 평민 출신 신입생이 입학한다. 등급제 검술 평가가 모든 것을 가른다.",tone:"건조한 서정, 감각 묘사",viewpoint_mode:"1p_present"},
+    trackers:[{name:"검술 등급",value:1,min:1,max:8,labels:{"1":"E","2":"D","3":"C","4":"B","5":"A","6":"S","7":"SS","8":"SSS"},active:true}],
+    characters:[{name:"라이엔",role:"동급생",gender:"여",disposition:"오만하지만 곧다",relation:"라이벌",desire:"가문의 이름값을 스스로 증명하고 싶다",tier:"core"}],
+    events:[{type:"monthly",day:1,content:"월례 검술 평가",activates:[]},{condition:{tracker:"검술 등급",op:">=",value:8},content:"전설의 검사로 이름을 남긴다",activates:[]}],
+    persona:{name:"",gender:"",age:"16",description:"가문도 후원자도 없이 입학한 평민 출신. 재능 하나로 버틴다."},
+    opening:{year:1,month:3,day:2,scene:"입학 첫날, 연무장에 선다. 목검을 쥔 손이 차다. 누군가 다가오는 발소리."} },
+  "왕좌의 음모":{ world:{lore:"늙은 왕이 후사 없이 쓰러진 왕국. 재상과 변방 장수, 그리고 당신이 빈 왕좌를 두고 얽힌다.",tone:"무겁고 정치적",viewpoint_mode:"3p_limited"},
+    trackers:[{name:"민심",value:50,min:0,max:100,active:true},{name:"곳간",value:40,min:0,max:null,active:true}],
+    characters:[{name:"재상 모란",role:"재상",gender:"남",disposition:"야심을 감춘 능신",relation:"겉으론 충신",desire:"섭정의 자리",tier:"core"}],
+    events:[{type:"seasonal",season:"봄",content:"춘계 조정 회의",activates:[]},{condition:{tracker:"민심",op:"<=",value:0},content:"봉기가 일어나 권좌가 무너진다",activates:[]},{condition:{tracker:"곳간",op:"<=",value:0},content:"국고가 비어 통치가 마비된다",activates:[]}],
+    persona:{name:"",gender:"",age:"",description:"왕좌에 가장 가까운 핏줄. 야심과 양심 사이에 선다."},
+    opening:{year:1,month:1,day:1,scene:"왕의 시신이 식기도 전, 재상이 빈소에서 당신에게 말을 건넨다."} },
+  "폐쇄 우주선":{ world:{lore:"항성간 화물선 에레보스. 항해 3년차, 통신이 끊긴 채 표류한다. 승무원 다섯, 산소는 줄어든다.",tone:"폐소공포, 차가운 긴장",viewpoint_mode:"1p_present"},
+    trackers:[{name:"산소",value:80,min:0,max:100,active:true},{name:"신뢰",value:50,min:0,max:100,active:true}],
+    characters:[{name:"정비사 카이",role:"정비사",gender:"기타",disposition:"과묵하고 유능",relation:"오랜 동료",desire:"무사히 귀환",tier:"core"}],
+    events:[{type:"every_n_days",n:7,content:"산소 정화 주기 점검",activates:[]},{condition:{tracker:"산소",op:"<=",value:0},content:"질식이 시작된다",activates:[]},{condition:{tracker:"신뢰",op:"<=",value:0},content:"선상 반란이 터진다",activates:[]}],
+    persona:{name:"",gender:"",age:"",description:"표류한 화물선의 임시 선장. 결단이 모두의 생사를 가른다."},
+    opening:{year:1,month:1,day:1,scene:"경보가 울린다. 함교의 붉은 등 아래, 산소 게이지가 깜빡인다."} },
+  "안개 마을":{ world:{lore:"안개가 사람을 지우는 마을 노을골. 안개 속으로 들어간 이는 기억에서마저 사라진다. 당신은 사라진 동생을 찾아 왔다.",tone:"서늘한 호러, 정적",viewpoint_mode:"3p_limited"},
+    trackers:[{name:"이성",value:70,min:0,max:100,active:true}],
+    characters:[{name:"촌장 노파",role:"촌장",gender:"여",disposition:"무언가를 숨긴다",relation:"경계 대상",desire:"마을의 비밀을 지킨다",tier:"core"}],
+    events:[{type:"new_moon",content:"그믐밤, 안개가 가장 짙어진다",activates:[]},{condition:{tracker:"이성",op:"<=",value:0},content:"안개에 삼켜진다",activates:[]}],
+    persona:{name:"",gender:"",age:"",description:"사라진 동생을 찾아온 외지인. 안개의 규칙을 모른다."},
+    opening:{year:1,month:1,day:1,scene:"마을 어귀, 안개가 발목을 휘감는다. 인기척 없는 길 끝에 등불 하나."} },
+};
+function buildPresetUI(){
+  const sel=document.getElementById("presetSel"); if(sel.options.length>1) return;
+  Object.keys(PRESETS).forEach(k=>{ const o=document.createElement("option"); o.value=k; o.textContent=k; sel.appendChild(o); });
+}
+function applyPreset(){
+  const k=document.getElementById("presetSel").value; if(!k) return;
+  const p=PRESETS[k];
+  if(!confirm(`'${k}' 프리셋을 양식에 채울까요? 현재 입력이 덮어쓰입니다.`)){ document.getElementById("presetSel").value=""; return; }
+  document.getElementById("f_lore").value=p.world.lore; document.getElementById("f_tone").value=p.world.tone;
+  document.getElementById("f_tone_sample").value=p.world.tone_sample||"";
+  document.getElementById("f_vp").value=p.world.viewpoint_mode||"1p_present";
+  document.getElementById("trackerRows").innerHTML=""; (p.trackers||[]).forEach(addTrackerRow);
+  document.getElementById("charRows").innerHTML=""; (p.characters||[]).forEach(addCharRow);
+  document.getElementById("eventRows").innerHTML=""; (p.events||[]).forEach(addEventRow);
+  const pe=p.persona||{};
+  document.getElementById("f_pname").value=pe.name||""; document.getElementById("f_pgender").value=pe.gender||"";
+  document.getElementById("f_page").value=pe.age||""; document.getElementById("f_pdesc").value=pe.description||"";
+  const op=p.opening||{};
+  document.getElementById("f_oy").value=op.year||1; document.getElementById("f_om").value=op.month||1;
+  document.getElementById("f_od").value=op.day||1; document.getElementById("f_oscene").value=op.scene||"";
+  document.getElementById("f_oloc").value=op.location||"";
+  document.getElementById("f_opresent").value=(op.present_characters||[]).join(", ");
+  loreCount(); toneCount();
+  document.getElementById("presetSel").value="";
+}
+
+// ── 플레이 화면 ──
+function enterPlay(state, messages){
+  document.getElementById("genesis").style.display="none";
+  document.getElementById("settings").style.display="none";
+  document.getElementById("saves").style.display="none";
+  document.getElementById("play").style.display="flex";
+  renderMessages(messages);
+  renderPanel(state);
+  document.getElementById("actionInput").focus();
+}
+function renderMessages(messages){
+  const c = document.getElementById("chat"); c.innerHTML="";
+  messages.forEach((m,i)=>{
+    const last = i===messages.length-1;
+    if(m.action){                                  // 플레이어 직전 행동 — 별도 말풍선 ([2])
+      const u = document.createElement("div"); u.className="usermsg";
+      u.innerHTML = `<div class="ububble">${esc(m.action)}</div>`;
+      c.appendChild(u);
+    }
+    const div = document.createElement("div"); div.className="msg"; div.dataset.id=m.id;
+    // 서술자 산문 + 액션 버튼만 — 장/턴 번호·시간 델타·내부 로그 비노출 ([3])
+    div.innerHTML = `<div class="prose">${esc(m.text)}</div>`+
+      `<div class="acts">`+
+        (last?`<button onclick="regenerate()">🔄 재생성</button>`:"")+
+        `<button onclick="editMsg(${m.id})">✏️ 수정</button>`+
+        (last?`<button onclick="undo()">↩️ 되돌리기</button>`:"")+
+      `</div>`;
+    c.appendChild(div);
+  });
+  c.scrollTop = c.scrollHeight;
+}
+// 큰 수 → 만/억/조 (표시 전용 — 0이 많아 불편한 것 방지). 30000→3만, 3000000→300만, 3억 등.
+function fmtNum(n){
+  if(n==null || typeof n!=="number" || isNaN(n)) return n;
+  const neg=n<0, v=Math.abs(n);
+  for(const [u,label] of [[1e12,"조"],[1e8,"억"],[1e4,"만"]]){
+    if(v>=u){ const q=Math.round(v/u*100)/100; return (neg?"-":"")+q+label; }  // 소수 2자리, 끝 0 자동 제거
+  }
+  return (neg?"-":"")+(Math.round(v*100)/100);             // 만 미만은 그대로
+}
+function renderPanel(state){
+  const b = document.getElementById("panelBody");
+  let h = `<div class="muted" style="margin-bottom:6px">📅 ${esc(state.date)}</div>`;   // 현재 시각만(턴 번호 비노출)
+  if(state.scene && state.scene.location) h += `<div class="muted" style="margin-bottom:6px">📍 ${esc(state.scene.location)}</div>`;
+  if(state.persona){ const pn = state.persona.name; if(pn) h += `<div class="muted" style="margin-bottom:10px">🧑 ${esc(pn)}</div>`; }
+  h += `<h3>추적값</h3>`;
+  if(state.trackers.length){ state.trackers.forEach(t=>{
+    if(t.graded){                                 // 등급제 — 라벨만 (숫자 노출 안 함)
+      h += `<div class="trk"><div class="nm"><span>${esc(t.name)}</span><span class="kv"><b>${esc(t.display)}</b> 등급</span></div></div>`;
+      return;
+    }
+    let pct = (t.max!=null && t.min!=null && t.max>t.min) ? Math.max(0,Math.min(100,(t.value-t.min)/(t.max-t.min)*100)) : null;
+    const u = t.unit?esc(t.unit):"";                       // 단위 — "석차 150위 / 200"
+    h += `<div class="trk"><div class="nm"><span>${esc(t.name)}</span><span class="kv">${fmtNum(t.value)}${u}${t.max!=null?" / "+fmtNum(t.max):""}</span></div>`+
+         (pct!=null?`<div class="bar"><i style="width:${pct}%"></i></div>`:"")+`</div>`;
+  }); } else h += `<div class="muted">(없음)</div>`;
+  h += `<h3 style="margin-top:14px">인물</h3>`;
+  // 매 턴 무대 = core + 현재 장면(present). 나머지 db는 잠든 풀(수만 표시).
+  const active = state.characters.filter(c=>c.introduced && (c.tier==="core" || c.present));
+  const dormant = state.characters.filter(c=>c.introduced && c.tier!=="core" && !c.present);
+  if(active.length) active.forEach(c=> h+=`<div class="chr"><b>${esc(c.name)}</b> <span class="kv">${esc(c.role)}${c.present?" · 함께":""}${c.affinity?` · ${c.in_romance?"💗":""}${esc(c.affinity)}`:""}</span><br><span class="kv">${esc(c.disposition)}</span></div>`);
+  else h += `<div class="muted">(아직 등장 인물 없음)</div>`;
+  if(dormant.length) h += `<div class="chr dim" style="margin-top:6px">기록된 인물 ${dormant.length}명 (잠듦)</div>`;
+  const un = state.characters.filter(c=>!c.introduced);
+  if(un.length) h += `<div class="chr dim" style="margin-top:4px">미등장: ${un.map(c=>esc(c.name)).join(", ")}</div>`;
+  b.innerHTML = h;
+}
+
+function parseSSE(raw){                                   // "event: x\ndata: {...}" 한 덩이 파싱
+  let event="message", data="";
+  raw.split("\n").forEach(line=>{
+    if(line.startsWith("event:")) event=line.slice(6).trim();
+    else if(line.startsWith("data:")) data += line.slice(5).trim();
+  });
+  try{ data = JSON.parse(data||"{}"); }catch(e){ data={}; }
+  return {event, data};
+}
+async function submitAction(){
+  const ta = document.getElementById("actionInput");
+  const action = ta.value.trim();
+  if(!action) return;
+  busy(true); document.getElementById("whyNote").textContent="…";
+  try{
+    const res = await fetch("/turn/stream", {method:"POST",
+      headers:authHeaders({"Content-Type":"application/json"}), body:JSON.stringify({action})});
+    if(!res.ok){                                          // 428(키 없음) 등 — 스트림 시작 전 실패
+      let detail=res.status; try{ const j=await res.json(); detail=j.detail||detail; }catch(e){}
+      const err=new Error(detail); err.status=res.status; throw err;
+    }
+    ta.value="";
+    const chat = document.getElementById("chat");
+    const u = document.createElement("div"); u.className="usermsg";   // 플레이어 말풍선 즉시 ([2])
+    u.innerHTML = `<div class="ububble">${esc(action)}</div>`; chat.appendChild(u);
+    const div = document.createElement("div"); div.className="msg"; // 산문이 흐를 빈 말풍선
+    const prose = document.createElement("div"); prose.className="prose";
+    div.appendChild(prose); chat.appendChild(div); chat.scrollTop = chat.scrollHeight;
+
+    const reader = res.body.getReader(); const dec = new TextDecoder();
+    let buf="", acc="", over=null, err=null;
+    for(;;){
+      const {value, done} = await reader.read(); if(done) break;
+      buf += dec.decode(value, {stream:true});
+      let idx;
+      while((idx = buf.indexOf("\n\n")) >= 0){
+        const ev = parseSSE(buf.slice(0, idx)); buf = buf.slice(idx+2);
+        if(ev.event==="delta"){ acc += ev.data.text; prose.textContent = acc; chat.scrollTop = chat.scrollHeight; }
+        else if(ev.event==="done"){ over = ev.data; }     // 상태 패널은 done 후 갱신 ([3])
+        else if(ev.event==="error"){ err = ev.data.message; }
+      }
+    }
+    if(err) throw new Error(err);
+    const s = await api("/state");                        // 권위 갱신 — 메시지·패널 재렌더(스트림은 산문만)
+    renderMessages(s.messages); renderPanel(s.state);
+    document.getElementById("whyNote").textContent="";    // 내부 시간추정·델타 비노출 ([3])
+    if(over && over.game_over) alert("⚰ "+over.game_over);
+  }catch(e){
+    if(!handleNeedKey(e)) alert("턴 실패: "+e.message);
+    try{ const s=await api("/state"); renderMessages(s.messages); renderPanel(s.state); }catch(_){}  // 롤백 시 반쪽 산문 정리
+  } finally{ busy(false); }
+}
+async function regenerate(){
+  const tone = prompt("재생성 — 톤 지시 (없으면 비워두고 확인):", "");
+  if(tone===null) return;
+  busy(true);
+  try{ await api("/turn/regenerate", {tone}); const s=await api("/state"); renderMessages(s.messages); renderPanel(s.state); }
+  catch(e){ alert("재생성 실패: "+e.message); } finally{ busy(false); }
+}
+function editMsg(id){
+  const div = document.querySelector(`.msg[data-id="${id}"]`);
+  const prose = div.querySelector(".prose");
+  const cur = prose.textContent;
+  const ta = document.createElement("textarea"); ta.rows=8; ta.value=cur;
+  prose.replaceWith(ta);
+  const acts = div.querySelector(".acts");
+  acts.innerHTML = `<button class="primary" onclick="saveEdit(${id},this)">저장</button> <button onclick="boot2()">취소</button>`;
+  ta.dataset.edit="1"; ta.focus();
+}
+async function saveEdit(id, btn){
+  const div = btn.closest(".msg");
+  const ta = div.querySelector("textarea");
+  busy(true);
+  try{ await api("/turn/edit", {id, text: ta.value}); const s=await api("/state"); renderMessages(s.messages); renderPanel(s.state); }
+  catch(e){ alert("수정 실패: "+e.message); } finally{ busy(false); }
+}
+async function boot2(){ const s=await api("/state"); renderMessages(s.messages); renderPanel(s.state); }
+async function undo(){
+  busy(true);
+  try{ const r = await api("/undo", {}); renderMessages(r.messages); renderPanel(r.state); }
+  catch(e){ alert("되돌리기 실패: "+e.message); } finally{ busy(false); }
+}
+function togglePanel(){ document.getElementById("panel").classList.toggle("collapsed"); }
+
+async function newCampaign(){
+  if(!confirm("새 캠페인을 시작할까요? 현재 진행이 사라집니다.")) return;
+  await api("/new", {});
+  ["f_lore","f_tone","f_tone_sample","f_pname","f_page","f_pdesc","f_oscene","f_oloc","f_opresent"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=""; });
+  ["trackerRows","charRows","eventRows"].forEach(id=>{ const e=document.getElementById(id); if(e) e.innerHTML=""; });
+  document.getElementById("play").style.display="none";
+  showGenesis();
+}
+
+function busy(on){ document.querySelectorAll("button").forEach(b=> b.disabled=on); }
+
+// Enter 제출 / Shift+Enter 줄바꿈
+function bindEnter(id, fn){
+  document.getElementById(id).addEventListener("keydown", e=>{
+    if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); fn(); }
+  });
+}
+bindEnter("actionInput", submitAction);
+
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+# narrative_engine — 런타임 의존성
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.5
+httpx>=0.26                 # TestClient + 웹 클라이언트
+anthropic>=0.40            # Anthropic 프로바이더 (지연 import)
+openai>=1.30               # OpenAI 호환 프로바이더(deepseek 등, 지연 import)
